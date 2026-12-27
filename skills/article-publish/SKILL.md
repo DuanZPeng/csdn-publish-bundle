@@ -75,6 +75,13 @@ node "$env:USERPROFILE\.dsh\skills\article-publish\scripts\api-publish.mjs"
 3. 从页面取回 `https://i-blog.csdnimg.cn/direct/<hash>.png`，写进 `正文.md` 的 `![说明](url)`；
 4. 封面同理，拿到地址后填进 `meta.json` 的 `coverUrl` + `coverArray: true`。
 
+**批量传图的固定做法（踩过的坑）：**
+
+- **一个编辑器实例最多连传 3 张**，第 4 张起会静默失败（不报错、也不出新地址）。做法：传满 3 张就换一个编辑器实例（换一个 `articleId` 重开页面）再来一轮。
+- **判断"传成功"要靠 diff，不能取最后一张**：上传前先记录页面里所有 `img.src`，上传后取新增的那个 URL。编辑器里本来就有图，直接取"最后一个"会拿到旧地址。
+- **回填后再发布**：把 `配图/图N-xxx.png` 这类相对路径全部替换成 `direct/…` 绝对地址；发布前检查 `正文.md` 里 `配图/` 残留为 0。
+- 封面单独传一次即可，拿到 URL 后写进 `meta.json`（`coverArray: true` 才会被 CSDN 接受）。
+
 ### 4. 校验（别省）
 
 ```powershell
@@ -85,6 +92,8 @@ $r = curl.exe -sSL -A "Mozilla/5.0" -H "Cookie: $ck" "https://blog.csdn.net/<用
 ```
 
 不带 Cookie 会拿到 `521`（WAF），不是文章不存在。
+
+发布成功后**把返回的 id 回填到 `meta.json` 的 `articleId`**：之后同一篇再跑就是"更新"而不是"又新建一篇"。
 
 ## 四、其它平台（草稿同步）
 
