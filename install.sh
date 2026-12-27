@@ -36,4 +36,6 @@ CSDN_META=/tmp/_meta_check.json CSDN_DRY=1 node "$DEST/article-publish/scripts/a
 rm -f /tmp/_meta_check.json
 
 echo
+echo "注意：ego-browser 由 ego lite 自带，仓库里这份仅供查阅，不要覆盖本地 junction。"
+echo
 echo "完成。写作看 skills/article-writer/SKILL.md，发布看 skills/article-publish/SKILL.md。"
