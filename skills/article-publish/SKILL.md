@@ -106,7 +106,35 @@ $r = curl.exe -sSL -A "Mozilla/5.0" -H "Cookie: $ck" "https://blog.csdn.net/<用
 
 注意：该通路的产物是**草稿**，不是已发布；各平台对标题长度、正文格式（Markdown/HTML）要求不同，`list_platforms` 会给出 `preconditions` 和 `supportsFormat`。
 
-## 五、已踩过的坑
+## 五、日限额被打满时：用「保存草稿」和「定时发布」
+
+CSDN 的日限额只拦"发表"，**不等于什么都做不了**。编辑器里有两个入口可以继续推进：
+
+### 1. 保存草稿（限额下仍然可用）
+
+发布弹窗底部和编辑器底栏都有「保存为草稿 / 保存草稿」。API 的 `status=0` 在限额满时会一起被拒（实测 `400300001 / 400300011 / 400300013` 都是「今天发表文章数量已达到限制的3篇」），但**走 UI 点「保存草稿」可以成功**，并立即拿到 `articleId`（地址栏会变成 `editor.csdn.net/md?articleId=<id>`）。
+
+拿到 id 之后把 `meta.json` 的 `articleId` 填上，次日用 `api-publish.mjs` 更新并发布即可 —— 因为 id 已存在，走的是"更新"，不会重复新建。
+
+**注意：保存草稿不包含封面。** 封面只有在发布弹窗里「添加封面 → 从本地上传」，或者发布时用 `cover_images` 数组带上去；草稿阶段没设，发布阶段补上也有效。
+
+### 2. 定时发布（UI）
+
+同一发布弹窗底部还有「定时发布」：点击后会弹出时间选择面板，选日期 + 时间，确认即可，CSDN 到点自动发。
+
+用 ego 自动化时的要点：
+
+- **先看视口**：ego 默认窗口内容区只有约 993×422，弹窗底部按钮常常量出 `0×0`。先把浏览器窗口放大（`window.resizeTo` 或 CDP `Browser.setWindowBounds`），必要时再叠一层 `Emulation.setDeviceMetricsOverride`（只影响布局，不影响窗口截图尺寸）。
+- **先滚到底**：按钮在弹窗内部滚动容器里，`scrollTop = scrollHeight` 之后再取 `getBoundingClientRect()`。
+- **过滤重复按钮**：同一个弹窗常有两个副本（`.modal__inner-1` / `.modal__inner-2`），按 `rect.width > 0` 选可见的那个。
+- **先关浮层**：标签选择器、活动下拉这些浮层会吞掉点击，先按 Esc 或点浮层里的关闭。
+- **标签是必填**：标题旁「文章标签」带 `*`，没加标签时点「定时发布」可能毫无反应，而不是报错。
+
+### 3. 兜底：交给另一台机器定点发
+
+如果 UI 这条一直点不通，就退回到最稳的一条：把文章与 `meta.json`（含 `articleId`、`coverUrl`）放到一台常开的机器上，用 cron 在次日 0 点后跑 `api-publish.mjs`；成功后自动删掉 cron，避免重复发。
+
+## 六、已踩过的坑
 
 - `saveArticle` 传 `status=1` + 空 `id` 是**空操作**：接口回 `{"code":200,"data":"成功"}`，库里什么都没有。必须两段式（先 `status=0` 拿 `id`，再带 `id` 发 `status=1`）。
 - `content` 必须是**渲染后的 HTML**，`markdowncontent` 才是 Markdown 原文；塞错线上会把 `##`、`**` 原样显示。
@@ -115,7 +143,7 @@ $r = curl.exe -sSL -A "Mozilla/5.0" -H "Cookie: $ck" "https://blog.csdn.net/<用
 - CSDN **日发限额 3 篇**（自然日），超了连草稿都存不进：`今天发表文章数量已达到限制的3篇`。
 - 编辑器「发布文章」对话框里的「确认上传」在窄视口下判定不可见，`page.click` 会超时；要用 `page.evaluate` 点一次（连点父节点会关掉弹窗）。这条路不如 `cover_images` 数组稳，`scripts/cover-publish.mjs` 只作备选。
 
-## 六、脚本
+## 七、脚本
 
 | 文件 | 用途 |
 |---|---|
