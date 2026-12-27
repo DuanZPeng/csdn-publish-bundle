@@ -32,7 +32,7 @@ echo "自检（只校验，不写数据）："
 cat > /tmp/_meta_check.json <<JSON
 { "markdown": "$HERE/README.md", "title": "安装自检：只读校验", "tags": ["自检"], "column": "人工智能", "publish": false }
 JSON
-CSDN_META=/tmp/_meta_check.json CSDN_DRY=1 node "$DEST/article-publish/scripts/api-publish.mjs" || true
+CSDN_META=/tmp/_meta_check.json CSDN_DRY=1 node "$DEST/csdn-publish/scripts/api-publish.mjs" || true
 rm -f /tmp/_meta_check.json
 
 echo
