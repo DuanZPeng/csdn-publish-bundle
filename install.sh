@@ -13,7 +13,7 @@ if [ -d "$DEST/csdn-publish/scripts" ]; then
   echo "已清理旧版 $DEST/csdn-publish/scripts"
 fi
 
-for k in article-writer article-publish csdn-publish; do
+for k in article-writer article-publish csdn-publish ego-browser-tips; do
   mkdir -p "$DEST/$k"
   cp -rf "$HERE/skills/$k/." "$DEST/$k/"
   echo "已安装技能：$DEST/$k"
