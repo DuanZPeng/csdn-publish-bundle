@@ -213,7 +213,11 @@ if (process.env.CSDN_META) {
   }
 }
 
-const mdPath = meta.markdown || process.env.CSDN_MD;
+let mdPath = meta.markdown || process.env.CSDN_MD;
+// meta.json 里的 markdown 允许写相对路径：按 meta.json 所在目录解析，整个文章目录可以搬走
+if (mdPath && !path.isAbsolute(mdPath) && process.env.CSDN_META) {
+  mdPath = path.resolve(path.dirname(path.resolve(process.env.CSDN_META)), mdPath);
+}
 const title = meta.title || process.env.CSDN_TITLE;
 if (!mdPath || !fs.existsSync(mdPath)) {
   out({ ok: false, error: 'CSDN_MD 未设置或文件不存在' });
@@ -241,7 +245,8 @@ const payload = {
 // 封面的第二种做法：先由 cover-publish 上传一次拿到图床 URL，之后每次发布都靠这个字段带上封面
 // （`saveArticle` 重新落库会清掉编辑器里设的封面，所以更新文章时要一并回填）
 if (meta.coverUrl) {
-  payload.cover_images = JSON.stringify([meta.coverUrl]);
+  // 实测：CSDN 对 cover_images 的字符串形式不落库，数组形式才可能生效
+  payload.cover_images = meta.coverArray ? [meta.coverUrl] : JSON.stringify([meta.coverUrl]);
   payload.cover_type = 1;
 }
 

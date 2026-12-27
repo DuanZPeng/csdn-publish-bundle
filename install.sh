@@ -1,27 +1,39 @@
 #!/bin/bash
-# 在 140 服务器上一键安装 csdn-publish 技能与待发文章
+# 一键安装 article-writer / article-publish 两个技能到 ~/.dsh/skills
+# 用法：bash install.sh
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-DEST_SKILL="$HOME/.dsh/skills/csdn-publish"
-DEST_ART="$HOME/创作中心/2026-12-26-AI编程实践"
+DEST="$HOME/.dsh/skills"
 
-mkdir -p "$DEST_SKILL/scripts" "$DEST_ART"
-cp -f "$HERE"/skill/SKILL.md "$DEST_SKILL/SKILL.md"
-cp -f "$HERE"/skill/scripts/* "$DEST_SKILL/scripts/"
-cp -f "$HERE"/article/正文.md "$DEST_ART/正文.md"
+mkdir -p "$DEST"
 
-cat > "$DEST_ART/发布参数.json" <<JSON
-{
-  "markdown": "$DEST_ART/正文.md",
-  "title": "2026 年 AI Coding 实践：把 AI 关进流程里",
-  "tags": ["人工智能", "AI编程", "代码质量", "工程实践"],
-  "column": "人工智能",
-  "publish": true
-}
-JSON
+# 老版本（单技能 csdn-publish 带脚本）先清掉脚本，避免和新结构混用
+if [ -d "$DEST/csdn-publish/scripts" ]; then
+  rm -rf "$DEST/csdn-publish/scripts"
+  echo "已清理旧版 $DEST/csdn-publish/scripts"
+fi
 
-echo "已安装：$DEST_SKILL"
-echo "文章目录：$DEST_ART"
+for k in article-writer article-publish csdn-publish; do
+  mkdir -p "$DEST/$k"
+  cp -rf "$HERE/skills/$k/." "$DEST/$k/"
+  echo "已安装技能：$DEST/$k"
+done
+
 echo
-echo "校验 Cookie 与接口连通性（dry-run，不写任何数据）："
-CSDN_META="$DEST_ART/发布参数.json" CSDN_DRY=1 node "$DEST_SKILL/scripts/api-publish.mjs"
+echo "前置检查："
+if [ -f "$HOME/.dsh/csdn-cookie.txt" ]; then
+  echo "  ✓ Cookie 存在：$HOME/.dsh/csdn-cookie.txt ($(wc -c < "$HOME/.dsh/csdn-cookie.txt") 字节)"
+else
+  echo "  ✗ 缺少 Cookie：把 CSDN 的 Cookie 整行写到 ~/.dsh/csdn-cookie.txt（需含 UserToken）"
+fi
+
+echo
+echo "自检（只校验，不写数据）："
+cat > /tmp/_meta_check.json <<JSON
+{ "markdown": "$HERE/README.md", "title": "安装自检：只读校验", "tags": ["自检"], "column": "人工智能", "publish": false }
+JSON
+CSDN_META=/tmp/_meta_check.json CSDN_DRY=1 node "$DEST/article-publish/scripts/api-publish.mjs" || true
+rm -f /tmp/_meta_check.json
+
+echo
+echo "完成。写作看 skills/article-writer/SKILL.md，发布看 skills/article-publish/SKILL.md。"
