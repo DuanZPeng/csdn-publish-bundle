@@ -7,6 +7,21 @@ description: ego-browser 的实战补充（官方指南没写的坑）：窄视�
 
 官方 `ego-browser skill` 讲的是 API 用法；这里是实际操作踩出来的坑。ego 升级后官方指南会更新，本文件不会自动跟着变，遇到冲突以官方为准。
 
+## 0. 先分清两个"ego"（这条最贵）
+
+| | 是什么 | 怎么用 |
+|---|---|---|
+| **ego lite**（`ego-browser.exe`，PATH 上） | 你日常用的那个浏览器，带 CSDN/GitHub 等登录态 | `ego-browser nodejs -e "…"` 或 `ego-browser nodejs -e "await import('file:///…/x.mjs')"` |
+| **DSH 的 `ego_*` 工具**（`ego_navigate` / `ego_snapshot` / `ego_js` …） | 插件自带 `runtime/ego-linux`，在 Windows 上**另起一个 Chrome**（profile：`%LOCALAPPDATA%\ego-lite-linux\profile`） | 只在没有登录态要求时用；要登录态的站点一律用 ego lite CLI |
+
+**症状**：调用 `ego_navigate` 后用户说"你怎么老开 Chrome"，或打开站点跳到登录页——就是走了 DSH 那套。它的 `ego_tabs list` 还可能报 `running:false` / 只剩 `about:blank`，而真正带登录态的 ego lite 里页面还在。
+
+**另一个坑**：对 DSH 那套调 `ego_auth_flush`（graceful `Browser.close`）会把它那套的 cookie 清掉，登录态一起丢。
+
+**联网优先级**（用户定的规矩）：**MCP → 技能（含 ego lite CLI）→ ego（`ego_*` 工具）**。GitHub 一律走 GitHub MCP，不用 ego 点网页。
+
+另一个相关现象：ego lite 的 agent 页面是**固定尺寸的任务空间面板**（常见 993×422、1268×630），由客户端控制。**放大要用户点面板上的 `+`**，CDP `Browser.setWindowBounds` 与 `Emulation.setDeviceMetricsOverride` 都改不动真实面板尺寸（前者被应用忽略，后者只改布局、点击坐标仍按真实窗口算）。
+
 ## 1. 窄视口：按钮量出 0×0，点击必超时
 
 ego 默认窗口内容区约 **993×422**，页面里居中弹窗的底部按钮常常 `getBoundingClientRect()` 全是 0，`page.click` 直接报 3 秒超时。
